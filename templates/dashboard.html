@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord — ORACLE Stages{% endblock %}
+{% block page_title %}<i class="fas fa-chart-line" style="margin-right: 0.5rem;"></i>Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-num">{{ nb_etudiants }}</div>
+    <div class="stat-label">Étudiants</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-num">{{ nb_encadreurs }}</div>
+    <div class="stat-label">Encadreurs</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-num">{{ nb_stages }}</div>
+    <div class="stat-label">Stages</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-num">{{ nb_soutenances }}</div>
+    <div class="stat-label">Soutenances</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-num">{{ nb_entreprises }}</div>
+    <div class="stat-label">Entreprises</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.25rem">
+
+  <!-- Stages by status -->
+  <div class="card">
+    <div class="card-header"><h2>Stages par statut</h2></div>
+    <div class="card-body">
+      {% for statut, count in stages_by_statut.items %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--gray2)">
+        <span class="badge badge-{{ statut }}">{{ statut|title }}</span>
+        <strong style="font-family:'Playfair Display',serif;font-size:1.2rem">{{ count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card">
+    <div class="card-header"><h2>Actions rapides</h2></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:.65rem">
+      {% if request.session.role == 'admin' %}
+      <a href="{% url 'etudiant_create' %}" class="btn btn-outline">➕ Ajouter un étudiant</a>
+      <a href="{% url 'encadreur_create' %}" class="btn btn-outline">➕ Ajouter un encadreur</a>
+      <a href="{% url 'stage_create' %}" class="btn btn-outline">➕ Créer un stage</a>
+      <a href="{% url 'soutenance_create' %}" class="btn btn-outline">➕ Planifier une soutenance</a>
+      {% endif %}
+      <a href="{% url 'stage_list' %}" class="btn btn-primary">📋 Voir tous les stages</a>
+      <a href="{% url 'soutenance_list' %}" class="btn btn-primary">🏛 Voir les soutenances</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

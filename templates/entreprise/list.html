@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Entreprises{% endblock %}
+{% block page_title %}Entreprises{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Liste des entreprises</h2>
+  {% if request.session.role == 'admin' %}
+  <a href="{% url 'entreprise_create' %}" class="btn btn-gold">➕ Nouvelle entreprise</a>
+  {% endif %}
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="search-bar" style="display:flex;gap:.5rem;align-items:center">
+      <input type="text" id="filter-q" value="{{ q }}" class="form-control" placeholder="Rechercher par nom…" style="flex:1">
+      {% if q %}<a href="{% url 'entreprise_list' %}" class="btn btn-outline btn-sm">✕</a>{% endif %}
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ entreprises|length }} entreprise(s)</span>
+  </div>
+  <script>
+    let debounceTimer = null;
+    document.getElementById('filter-q').addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyEntrepriseFilter, 500);
+    });
+    async function applyEntrepriseFilter() {
+      const q = document.getElementById('filter-q').value;
+      const params = new URLSearchParams();
+      if (q) params.append('q', q);
+      try {
+        const response = await fetch('{% url "entreprise_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTbody = doc.querySelector('tbody');
+        const oldTbody = document.querySelector('tbody');
+        if (newTbody && oldTbody) oldTbody.innerHTML = newTbody.innerHTML;
+      } catch (error) { console.error('Erreur:', error); }
+    }
+  </script>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nom</th><th>Adresse</th><th>Téléphone</th><th>Email</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for e in entreprises %}
+        <tr>
+          <td><strong>{{ e.nom }}</strong></td>
+          <td style="font-size:.83rem">{{ e.adresse|default:"—" }}</td>
+          <td style="font-size:.83rem">{{ e.telephone|default:"—" }}</td>
+          <td style="font-size:.83rem">{{ e.email|default:"—" }}</td>
+          <td>
+            {% if request.session.role == 'admin' %}
+            <div class="td-actions">
+              <a href="{% url 'entreprise_edit' e.pk %}" class="btn btn-primary btn-sm">✏ Modifier</a>
+              <a href="{% url 'entreprise_delete' e.pk %}" class="btn btn-danger btn-sm">🗑</a>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--gray3)">Aucune entreprise.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

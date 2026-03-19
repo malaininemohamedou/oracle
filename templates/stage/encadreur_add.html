@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Ajouter un encadreur — {{ stage.sujet|truncatechars:30 }}{% endblock %}
+{% block page_title %}Ajouter un encadreur au stage{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2>Ajouter un encadreur</h2>
+    <div style="color:var(--gray3);font-size:.85rem;margin-top:.2rem">
+      Stage : {{ stage.sujet|truncatechars:60 }}
+    </div>
+  </div>
+  <a href="{% url 'stage_detail' stage.pk %}" class="btn btn-outline">← Retour au stage</a>
+</div>
+
+<!-- Infos capacité -->
+<div style="background:{% if nb_affectes == 0 %}#e8f5e9{% elif nb_affectes == 1 %}#fff8e1{% else %}#ffebee{% endif %};
+            border-radius:8px;padding:.85rem 1.2rem;margin-bottom:1.25rem;
+            border-left:4px solid {% if nb_affectes == 0 %}var(--green){% elif nb_affectes == 1 %}var(--orange){% else %}var(--red){% endif %}">
+  <strong>Encadreurs actuels : {{ nb_affectes }} / 2</strong>
+  {% if nb_affectes == 0 %}
+    <span style="color:var(--gray3);font-size:.85rem"> — Aucun encadreur affecté</span>
+  {% elif nb_affectes == 1 %}
+    <span style="color:var(--gray3);font-size:.85rem"> — 1 place restante</span>
+  {% else %}
+    <span style="color:var(--red);font-size:.85rem"> — Maximum atteint</span>
+  {% endif %}
+</div>
+
+<div class="card" style="max-width:560px">
+  <div class="card-header"><h2>Choisir un encadreur</h2></div>
+  <div class="card-body">
+    {% if encadreurs %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Encadreur *</label>
+          <select name="id_encadreur" class="form-control" required>
+            <option value="">— Choisir —</option>
+            {% for enc in encadreurs %}
+            <option value="{{ enc.pk }}">
+              {{ enc.nom }} {{ enc.prenom }}
+              ({{ enc.type_encadreur }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Rôle *</label>
+          <select name="role" class="form-control" required>
+            <option value="principal">Principal</option>
+            <option value="secondaire">Secondaire</option>
+          </select>
+        </div>
+
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">➕ Ajouter</button>
+        <a href="{% url 'stage_detail' stage.pk %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">👤</div>
+      <p>Tous les encadreurs sont déjà affectés à ce stage.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

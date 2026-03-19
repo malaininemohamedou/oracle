@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Planifier une soutenance{% endblock %}
+{% block page_title %}Planifier une soutenance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Planifier une soutenance</h2>
+  <a href="{% url 'soutenance_list' %}" class="btn btn-outline">Retour</a>
+</div>
+<div class="card" style="max-width:640px">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Stage valide *</label>
+          <select name="id_stage" class="form-control" required>
+            <option value="">-- Choisir un stage valide --</option>
+            {% for s in stages %}
+            <option value="{{ s.pk }}"
+              {% if preselect_stage == s.pk|stringformat:"s" %}selected{% endif %}
+              {% if post.id_stage == s.pk|stringformat:"s" %}selected{% endif %}>
+              [{{ s.id_etudiant.matricule }}] {{ s.id_etudiant.nom }} {{ s.id_etudiant.prenom }}
+              -- {{ s.sujet|truncatechars:50 }}
+            </option>
+            {% endfor %}
+          </select>
+          {% if not stages %}
+          <small style="color:var(--red)">Aucun stage valide disponible (sans soutenance existante).</small>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label>Date et heure *</label>
+          <input type="datetime-local" name="date_soutenance" class="form-control"
+                 value="{{ post.date_soutenance|default:'' }}" required>
+        </div>
+
+        <div class="form-group">
+          <label>Salle *</label>
+          <input type="text" name="salle" class="form-control"
+                 value="{{ post.salle|default:'' }}" placeholder="ex: Salle A101" required>
+        </div>
+
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">Planifier</button>
+        <a href="{% url 'soutenance_list' %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

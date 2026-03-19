@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}{% if preselect_soutenance %}Ajouter un membre au jury de la soutenance #{{ preselect_soutenance.id_soutenance }}{% else %}Ajouter un membre au jury{% endif %}{% endblock %}
+{% block page_title %}{% if preselect_soutenance %}Ajouter un membre au jury de la soutenance #{{ preselect_soutenance.id_soutenance }}{% else %}Ajouter un membre au jury{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Ajouter un membre au jury</h2>
+  {% if next_url %}
+  <a href="{{ next_url }}" class="btn btn-outline">← Retour</a>
+  {% else %}
+  <a href="{% url 'jury_list' %}" class="btn btn-outline">← Retour</a>
+  {% endif %}
+</div>
+<div class="card" style="max-width:640px">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid">
+        {% if preselect_soutenance %}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Soutenance</label>
+          <div style="padding: 0.75rem; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px;">
+            <strong>#{{ preselect_soutenance.id_soutenance }} — {{ preselect_soutenance.date_soutenance|date:"d/m/Y H:i" }}</strong><br>
+            Étudiant: <strong>{{ preselect_soutenance.id_stage.id_etudiant.nom }} {{ preselect_soutenance.id_stage.id_etudiant.prenom }}</strong><br>
+            Salle: {{ preselect_soutenance.salle }}
+          </div>
+          <input type="hidden" name="id_soutenance" value="{{ preselect_soutenance.pk }}">
+        </div>
+        {% else %}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Soutenance *</label>
+          <select name="id_soutenance" class="form-control" required>
+            <option value="">— Choisir —</option>
+            {% for so in soutenances %}
+            <option value="{{ so.pk }}">
+              #{{ so.id_soutenance }} — {{ so.date_soutenance|date:"d/m/Y H:i" }}
+              — {{ so.id_stage.id_etudiant.nom }} {{ so.id_stage.id_etudiant.prenom }}
+              ({{ so.salle }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Encadreur *</label>
+          <select name="id_encadreur" class="form-control" required>
+            <option value="">— Choisir —</option>
+            {% for e in encadreurs %}
+            <option value="{{ e.pk }}">{{ e.nom }} {{ e.prenom }} ({{ e.type_encadreur }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Rôle dans le jury *</label>
+          <select name="role_jury" class="form-control" required>
+            <option value="president" {% if has_president %}disabled{% endif %}>
+              Président{% if has_president %} (déjà attribué){% endif %}
+            </option>
+            <option value="rapporteur">Rapporteur</option>
+            <option value="membre">Membre</option>
+          </select>
+          {% if has_president %}
+          <small style="color: #d32f2f; margin-top: 0.3rem; display: block;">
+            ⚠️ Un président existe déjà pour cette soutenance.
+          </small>
+          {% endif %}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Ajouter</button>
+        {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <a href="{{ next_url }}" class="btn btn-outline">Annuler</a>
+        {% else %}
+        <a href="{% url 'jury_list' %}" class="btn btn-outline">Annuler</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

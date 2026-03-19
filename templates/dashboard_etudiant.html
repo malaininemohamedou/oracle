@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Mon espace étudiant{% endblock %}
+{% block page_title %}Mon espace{% endblock %}
+{% block content %}
+
+{% if etudiant %}
+<!-- En-tête profil -->
+<div class="card" style="margin-bottom:1.25rem;border-left:4px solid var(--gold)">
+  <div class="card-body" style="display:flex;align-items:center;gap:1.5rem">
+    <div style="width:60px;height:60px;border-radius:50%;background:var(--navy);
+                display:flex;align-items:center;justify-content:center;
+                font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--gold);flex-shrink:0">
+      {{ etudiant.nom|slice:":1"|upper }}
+    </div>
+    <div>
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.2rem">
+        {{ etudiant.nom }} {{ etudiant.prenom }}
+      </h3>
+      <div style="color:var(--gray3);font-size:.85rem">
+        {{ etudiant.matricule }} &nbsp;·&nbsp; {{ etudiant.filiere }} {{ etudiant.niveau }}
+        &nbsp;·&nbsp; {{ etudiant.annee_universitaire }}
+      </div>
+      <div style="font-size:.83rem;margin-top:.2rem">{{ etudiant.email }}</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+
+  <!-- Mon stage -->
+  <div class="card">
+    <div class="card-header"><h2>Mon stage</h2></div>
+    {% if stage %}
+    <div class="card-body detail-grid">
+      <div class="detail-item" style="grid-column:1/-1">
+        <label>Sujet</label>
+        <p style="font-weight:500">{{ stage.sujet }}</p>
+      </div>
+      <div class="detail-item">
+        <label>Statut</label>
+        <p><span class="badge badge-{{ stage.statut }}" style="font-size:.85rem;padding:.3rem .9rem">
+          {{ stage.get_statut_display|default:stage.statut|title }}
+        </span></p>
+      </div>
+      <div class="detail-item">
+        <label>Entreprise</label>
+        <p>{{ stage.id_entreprise.nom }}</p>
+      </div>
+      <div class="detail-item">
+        <label>Début</label>
+        <p>{{ stage.date_debut|date:"d/m/Y" }}</p>
+      </div>
+      <div class="detail-item">
+        <label>Fin</label>
+        <p>{{ stage.date_fin|date:"d/m/Y" }}</p>
+      </div>
+    </div>
+    <div style="padding:.75rem 1.4rem;border-top:1px solid var(--gray2)">
+      <a href="{% url 'stage_detail' stage.pk %}" class="btn btn-outline btn-sm">Voir le détail →</a>
+    </div>
+    {% else %}
+    <div class="card-body empty-state">
+      <div class="empty-icon">📋</div>
+      <p>Aucun stage enregistré pour votre compte.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Ma soutenance -->
+  <div class="card">
+    <div class="card-header"><h2>Ma soutenance</h2></div>
+    {% if soutenance %}
+    <div class="card-body detail-grid">
+      <div class="detail-item">
+        <label>Date</label>
+        <p>{{ soutenance.date_soutenance|date:"d/m/Y" }}</p>
+      </div>
+      <div class="detail-item">
+        <label>Heure</label>
+        <p>{{ soutenance.date_soutenance|date:"H:i" }}</p>
+      </div>
+      <div class="detail-item">
+        <label>Salle</label>
+        <p>{{ soutenance.salle }}</p>
+      </div>
+      <div class="detail-item">
+        <label>Statut</label>
+        <p><span class="badge badge-{{ soutenance.statut }}" style="font-size:.85rem;padding:.3rem .9rem">
+          {{ soutenance.statut }}
+        </span></p>
+      </div>
+      {% if soutenance.note_finale %}
+      <div class="detail-item">
+        <label>Note finale</label>
+        <p style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;
+                  color:{% if soutenance.note_finale >= 10 %}var(--green){% else %}var(--red){% endif %}">
+          {{ soutenance.note_finale }}<span style="font-size:.9rem">/20</span>
+        </p>
+      </div>
+      <div class="detail-item">
+        <label>Décision</label>
+        <p><span class="badge badge-{{ soutenance.decision }}" style="font-size:.9rem;padding:.35rem 1rem">
+          {{ soutenance.decision|upper }}
+        </span></p>
+      </div>
+      {% endif %}
+    </div>
+    {% if soutenance.statut != 'soutenue' %}
+    <div style="padding:.75rem 1.4rem;border-top:1px solid var(--gray2)">
+      <a href="{% url 'soutenance_detail' soutenance.pk %}" class="btn btn-outline btn-sm">Voir le détail →</a>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card-body empty-state">
+      <div class="empty-icon">🏛</div>
+      <p>Aucune soutenance planifiée.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Paramètres compte -->
+  {% comment %} <div class="card" style="grid-column:1/-1;border-left:4px solid var(--navy)">
+    <div class="card-header"><h2>⚙️ Paramètres du compte</h2></div>
+    <div class="card-body">
+      <p style="margin-bottom:1rem">Gérer votre mot de passe et consulter vos informations.</p>
+      <a href="{% url 'user_change_password' request.session.user_id %}" class="btn btn-navy">🔑 Changer mot de passe</a>
+    </div>
+  </div> {% endcomment %}
+
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body empty-state">
+    <div class="empty-icon">⚠️</div>
+    <p>Aucun profil étudiant associé à ce compte.</p>
+    <p style="margin-top:.5rem;font-size:.8rem">Contactez l'administrateur.</p>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

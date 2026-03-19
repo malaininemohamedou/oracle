@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ encadreur.nom }} {{ encadreur.prenom }}{% endblock %}
+{% block page_title %}Profil encadreur{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ encadreur.nom }} {{ encadreur.prenom }}</h2>
+  <div style="display:flex;gap:.5rem">
+    {% if peut_modifier %}
+    <a href="{% url 'encadreur_edit' encadreur.pk %}" class="btn btn-primary">Modifier</a>
+    {% endif %}
+    {% if peut_supprimer %}
+    <a href="{% url 'encadreur_delete' encadreur.pk %}" class="btn btn-danger btn-sm">Supprimer</a>
+    {% endif %}
+    <a href="{% url 'encadreur_list' %}" class="btn btn-outline">Retour</a>
+  </div>
+</div>
+<div style="display:grid;grid-template-columns:280px 1fr;gap:1.25rem;align-items:start">
+  <div class="card">
+    <div class="card-header"><h2>Informations</h2></div>
+    <div class="card-body detail-grid" style="grid-template-columns:1fr">
+      <div class="detail-item"><label>ID</label><p>{{ encadreur.id_encadreur }}</p></div>
+      <div class="detail-item"><label>Nom</label><p>{{ encadreur.nom }}</p></div>
+      <div class="detail-item"><label>Prenom</label><p>{{ encadreur.prenom }}</p></div>
+      <div class="detail-item"><label>Email</label>
+        <p style="font-size:.85rem">{{ encadreur.email }}</p></div>
+      <div class="detail-item"><label>Type</label>
+        <p><span class="badge badge-{{ encadreur.type_encadreur }}">{{ encadreur.type_encadreur }}</span></p></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Stages encadres ({{ affectations|length }})</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sujet</th><th>Role</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for a in affectations %}
+          <tr>
+            <td><a href="{% url 'stage_detail' a.id_stage.id_stage %}" style="color:var(--blue)">
+              {{ a.id_stage.sujet|truncatechars:50 }}
+            </a></td>
+            <td><span class="badge badge-{{ a.role }}">{{ a.role }}</span></td>
+            <td><span class="badge badge-{{ a.id_stage.statut }}">{{ a.id_stage.statut }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" style="text-align:center;color:var(--gray3);padding:1.5rem">
+            Aucun stage affecte
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

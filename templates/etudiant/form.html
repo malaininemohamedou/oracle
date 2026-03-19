@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} étudiant{% endblock %}
+{% block page_title %}{{ action }} un étudiant{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ action }} un étudiant</h2>
+  <a href="{% url 'etudiant_list' %}" class="btn btn-outline">← Retour</a>
+</div>
+<div class="card" style="max-width:740px">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Matricule *</label>
+          <input type="text" name="matricule" class="form-control"
+                 value="{{ obj.matricule|default:'' }}"
+                 {% if obj %}readonly style="background:var(--gray1)"{% endif %}
+                 placeholder="ex: IE22200" required>
+          {% if obj %}<small style="color:var(--gray3)">Non modifiable</small>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" name="nom" class="form-control"
+                 value="{{ obj.nom|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Prénom *</label>
+          <input type="text" name="prenom" class="form-control"
+                 value="{{ obj.prenom|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" name="email" class="form-control"
+                 value="{{ obj.email|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Filière *</label>
+          <input type="text" name="filiere" class="form-control"
+                 value="{{ obj.filiere|default:'' }}"
+                 placeholder="ex: MPIAG, INFO, GESTION…" required>
+        </div>
+        <div class="form-group">
+          <label>Niveau *</label>
+          <select name="niveau" class="form-control" required>
+            <option value="">— Choisir —</option>
+            {% for n in niveaux %}
+            <option value="{{ n }}" {% if obj.niveau == n %}selected{% endif %}>{{ n }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Année universitaire *</label>
+          <input type="text" name="annee_universitaire" class="form-control"
+                 value="{{ obj.annee_universitaire|default:'2025/2026' }}"
+                 placeholder="ex: 2025/2026" required>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Enregistrer</button>
+        <a href="{% url 'etudiant_list' %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

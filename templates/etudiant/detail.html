@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{ etudiant.nom }} {{ etudiant.prenom }}{% endblock %}
+{% block page_title %}Profil etudiant{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ etudiant.nom }} {{ etudiant.prenom }}</h2>
+  <div style="display:flex;gap:.5rem">
+    {% if peut_modifier %}
+    <a href="{% url 'etudiant_edit' etudiant.pk %}" class="btn btn-primary">Modifier</a>
+    {% endif %}
+    {% if peut_supprimer %}
+    <a href="{% url 'etudiant_delete' etudiant.pk %}" class="btn btn-danger btn-sm">Supprimer</a>
+    {% endif %}
+    <a href="{% url 'etudiant_list' %}" class="btn btn-outline">Retour</a>
+  </div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:1.25rem;align-items:start">
+  <div class="card">
+    <div class="card-header"><h2>Informations personnelles</h2></div>
+    <div class="card-body detail-grid" style="grid-template-columns:1fr">
+      <div class="detail-item"><label>Matricule</label><p>{{ etudiant.matricule }}</p></div>
+      <div class="detail-item"><label>Nom</label><p>{{ etudiant.nom }}</p></div>
+      <div class="detail-item"><label>Prenom</label><p>{{ etudiant.prenom }}</p></div>
+      <div class="detail-item"><label>Email</label>
+        <p style="font-size:.85rem">{{ etudiant.email }}</p></div>
+      <div class="detail-item"><label>Filiere</label><p>{{ etudiant.filiere }}</p></div>
+      <div class="detail-item"><label>Niveau</label><p>{{ etudiant.niveau }}</p></div>
+      <div class="detail-item"><label>Annee</label>
+        <p>{{ etudiant.annee_universitaire }}</p></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2>Stages ({{ stages|length }})</h2>
+      {% if request.session.role == 'admin' %}
+      <a href="{% url 'stage_create' %}" class="btn btn-outline btn-sm">+ Stage</a>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sujet</th><th>Entreprise</th><th>Statut</th><th>Dates</th><th></th></tr></thead>
+        <tbody>
+          {% for s in stages %}
+          <tr>
+            <td><a href="{% url 'stage_detail' s.pk %}" style="color:var(--blue)">
+              {{ s.sujet|truncatechars:40 }}
+            </a></td>
+            <td style="font-size:.82rem">{{ s.id_entreprise.nom }}</td>
+            <td><span class="badge badge-{{ s.statut }}">{{ s.statut }}</span></td>
+            <td style="font-size:.78rem;white-space:nowrap">
+              {{ s.date_debut|date:"d/m/Y" }}<br>{{ s.date_fin|date:"d/m/Y" }}
+            </td>
+            <td><a href="{% url 'stage_detail' s.pk %}" class="btn btn-outline btn-sm">Voir</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;color:var(--gray3);padding:1rem">
+            Aucun stage
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

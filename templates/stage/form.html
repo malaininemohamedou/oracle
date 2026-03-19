@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} stage{% endblock %}
+{% block page_title %}{{ action }} un stage{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ action }} un stage</h2>
+  <a href="{% url 'stage_list' %}" class="btn btn-outline">← Retour</a>
+</div>
+<div class="card" style="max-width:760px">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Sujet du stage *</label>
+          <input type="text" name="sujet" class="form-control"
+                 value="{{ obj.sujet|default:'' }}" required
+                 placeholder="Décrivez le sujet du stage…">
+        </div>
+        <div class="form-group">
+          <label>Étudiant *</label>
+          <select name="id_etudiant" class="form-control" required>
+            <option value="">— Choisir un étudiant —</option>
+            {% for e in etudiants %}
+            <option value="{{ e.pk }}"
+              {% if obj and obj.id_etudiant_id == e.pk %}selected{% endif %}>
+              {{ e.matricule }} — {{ e.nom }} {{ e.prenom }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Entreprise *</label>
+          <select name="id_entreprise" class="form-control" required>
+            <option value="">— Choisir une entreprise —</option>
+            {% for ent in entreprises %}
+            <option value="{{ ent.pk }}"
+              {% if obj and obj.id_entreprise_id == ent.pk %}selected{% endif %}>
+              {{ ent.nom }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Encadreur principal</label>
+          <select name="encadreur_principal" class="form-control">
+            <option value="">— Aucun —</option>
+            {% for enc in encadreurs %}
+            <option value="{{ enc.pk }}"
+              {% if selected_principal and enc.pk == selected_principal %}selected{% endif %}>
+              {{ enc.nom }} {{ enc.prenom }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Encadreur secondaire</label>
+          <select name="encadreur_secondaire" class="form-control">
+            <option value="">— Aucun —</option>
+            {% for enc in encadreurs %}
+            <option value="{{ enc.pk }}"
+              {% if selected_secondaire and enc.pk == selected_secondaire %}selected{% endif %}>
+              {{ enc.nom }} {{ enc.prenom }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date de début *</label>
+          <input type="date" name="date_debut" class="form-control"
+                 value="{{ obj.date_debut|date:'Y-m-d'|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Date de fin *</label>
+          <input type="date" name="date_fin" class="form-control"
+                 value="{{ obj.date_fin|date:'Y-m-d'|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select name="statut" class="form-control">
+            <option value="propose"  {% if not obj or obj.statut == 'propose'  %}selected{% endif %}>Proposé</option>
+            <option value="en_cours" {% if obj.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+            <option value="valide"   {% if obj.statut == 'valide'   %}selected{% endif %}>Validé</option>
+            <option value="refuse"   {% if obj.statut == 'refuse'   %}selected{% endif %}>Refusé</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Enregistrer</button>
+        <a href="{% url 'stage_list' %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

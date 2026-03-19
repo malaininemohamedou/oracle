@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Étudiants{% endblock %}
+{% block page_title %}Étudiants{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Liste des étudiants</h2>
+  {% if request.session.role == 'admin' %}
+  <a href="{% url 'etudiant_create' %}" class="btn btn-gold">➕ Nouvel étudiant</a>
+  {% endif %}
+</div>
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="filter-bar" style="display:grid;grid-template-columns:repeat(5,1fr) auto;gap:.5rem;align-items:center">
+      <input type="text" id="filter-matricule" value="{{ matricule }}" class="form-control" placeholder="Matricule">
+      <input type="text" id="filter-nom" value="{{ nom }}" class="form-control" placeholder="Nom / Prénom">
+      <input type="text" id="filter-filiere" value="{{ filiere }}" class="form-control" placeholder="Filière">
+      <input type="text" id="filter-niveau" value="{{ niveau }}" class="form-control" placeholder="Niveau">
+      <input type="text" id="filter-email" value="{{ email }}" class="form-control" placeholder="Email">
+      <a href="{% url 'etudiant_list' %}" class="btn btn-outline btn-sm">✕ Réinit</a>
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ etudiants|length }} résultat(s)</span>
+  </div>
+  <script>
+    let debounceTimer = null;
+
+    function setupFilter(id) {
+      document.getElementById(id).addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(applyEtudiantFilter, 500);
+      });
+    }
+
+    setupFilter('filter-matricule');
+    setupFilter('filter-nom');
+    setupFilter('filter-filiere');
+    setupFilter('filter-niveau');
+    setupFilter('filter-email');
+
+    async function applyEtudiantFilter() {
+      const matricule = document.getElementById('filter-matricule').value;
+      const nom = document.getElementById('filter-nom').value;
+      const filiere = document.getElementById('filter-filiere').value;
+      const niveau = document.getElementById('filter-niveau').value;
+      const email = document.getElementById('filter-email').value;
+
+      const params = new URLSearchParams();
+      if (matricule) params.append('matricule', matricule);
+      if (nom) params.append('nom', nom);
+      if (filiere) params.append('filiere', filiere);
+      if (niveau) params.append('niveau', niveau);
+      if (email) params.append('email', email);
+
+      try {
+        const response = await fetch('{% url "etudiant_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTbody = doc.querySelector('tbody');
+        const oldTbody = document.querySelector('tbody');
+        if (newTbody && oldTbody) oldTbody.innerHTML = newTbody.innerHTML;
+      } catch (error) { console.error('Erreur:', error); }
+    }
+  </script>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Matricule</th><th>Nom complet</th><th>Filière</th><th>Niveau</th><th>Année</th><th>Email</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for e in etudiants %}
+        <tr>
+          <td><strong>{{ e.matricule }}</strong></td>
+          <td>{{ e.nom }} {{ e.prenom }}</td>
+          <td>{{ e.filiere }}</td>
+          <td>{{ e.niveau }}</td>
+          <td>{{ e.annee_universitaire }}</td>
+          <td style="font-size:.82rem">{{ e.email }}</td>
+          <td>
+            <div class="td-actions">
+              <a href="{% url 'etudiant_detail' e.pk %}" class="btn btn-outline btn-sm">👁 Voir</a>
+              {% if request.session.role == 'admin' %}
+              <a href="{% url 'etudiant_edit' e.pk %}" class="btn btn-primary btn-sm">✏</a>
+              <a href="{% url 'etudiant_delete' e.pk %}" class="btn btn-danger btn-sm">🗑</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--gray3)">Aucun étudiant trouvé.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

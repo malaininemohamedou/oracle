@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Soutenances{% endblock %}
+{% block page_title %}Soutenances{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Soutenances</h2>
+  {% if request.session.role == 'admin' %}
+  <a href="{% url 'soutenance_create' %}" class="btn btn-gold">➕ Planifier</a>
+  {% endif %}
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="filter-bar" style="display:grid;grid-template-columns:repeat(3,1fr) repeat(2,.8fr) auto;gap:.5rem;align-items:center">
+      <input type="text" id="filter-etudiant" class="form-control" placeholder="Étudiant (nom/matricule)" value="{{ etudiant_filter }}">
+      
+      <input type="text" id="filter-sujet" class="form-control" placeholder="Sujet" value="{{ sujet_filter }}">
+      
+      <input type="text" id="filter-salle" class="form-control" placeholder="Salle" value="{{ salle_filter }}">
+      
+      <select id="filter-statut" class="form-control">
+        <option value="">-- Tous --</option>
+        <option value="planifiee" {% if statut_filter == 'planifiee' %}selected{% endif %}>Planifiée</option>
+        <option value="en_cours" {% if statut_filter == 'en_cours' %}selected{% endif %}>En cours</option>
+        <option value="soutenue" {% if statut_filter == 'soutenue' %}selected{% endif %}>Soutenue</option>
+        <option value="annulee" {% if statut_filter == 'annulee' %}selected{% endif %}>Annulée</option>
+      </select>
+      
+      <select id="filter-decision" class="form-control">
+        <option value="">-- Décision --</option>
+        <option value="admis" {% if decision_filter == 'admis' %}selected{% endif %}>Admis</option>
+        <option value="ajourne" {% if decision_filter == 'ajourne' %}selected{% endif %}>Ajourné</option>
+      </select>
+      
+      <a href="{% url 'soutenance_list' %}" class="btn btn-outline btn-sm">✕ Réinit</a>
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ soutenances|length }} résultat(s)</span>
+  </div>
+</div>
+
+<script>
+  let debounceTimer = null;
+
+  function setupFilter(id) {
+    const element = document.getElementById(id);
+    if (element.tagName === 'SELECT') {
+      element.addEventListener('change', applySoutenanceFilter);
+    } else {
+      element.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(applySoutenanceFilter, 500);
+      });
+    }
+  }
+
+  setupFilter('filter-etudiant');
+  setupFilter('filter-sujet');
+  setupFilter('filter-salle');
+  setupFilter('filter-statut');
+  setupFilter('filter-decision');
+
+  async function applySoutenanceFilter() {
+    const etudiant = document.getElementById('filter-etudiant').value;
+    const sujet = document.getElementById('filter-sujet').value;
+    const salle = document.getElementById('filter-salle').value;
+    const statut = document.getElementById('filter-statut').value;
+    const decision = document.getElementById('filter-decision').value;
+    
+    const params = new URLSearchParams();
+    if (etudiant) params.append('etudiant', etudiant);
+    if (sujet) params.append('sujet', sujet);
+    if (salle) params.append('salle', salle);
+    if (statut) params.append('statut', statut);
+    if (decision) params.append('decision', decision);
+    
+    try {
+      const response = await fetch('{% url "soutenance_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+      const html = await response.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      const newTbody = doc.querySelector('tbody');
+      const oldTbody = document.querySelector('tbody');
+      if (newTbody && oldTbody) oldTbody.innerHTML = newTbody.innerHTML;
+    } catch (error) { console.error('Erreur:', error); }
+  }
+</script>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Étudiant</th>
+          <th>Sujet du stage</th>
+          <th>Date & Heure</th>
+          <th>Salle</th>
+          <th>Statut</th>
+          <th>Note</th>
+          <th>Décision</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for so in soutenances %}
+        <tr>
+          <td>
+            <strong>{{ so.id_stage.id_etudiant.nom }} {{ so.id_stage.id_etudiant.prenom }}</strong>
+            <div style="font-size:.75rem;color:var(--gray3)">{{ so.id_stage.id_etudiant.matricule }}</div>
+          </td>
+          <td style="max-width:200px;font-size:.85rem">{{ so.id_stage.sujet|truncatechars:45 }}</td>
+          <td style="font-size:.83rem;white-space:nowrap">
+            {{ so.date_soutenance|date:"d/m/Y" }}<br>
+            <span style="color:var(--gray3)">{{ so.date_soutenance|date:"H:i" }}</span>
+          </td>
+          <td style="font-size:.85rem">{{ so.salle }}</td>
+          <td><span class="badge badge-{{ so.statut }}">{{ so.statut }}</span></td>
+          <td style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--navy)">
+            {% if so.note_finale %}{{ so.note_finale }}<span style="font-size:.7rem;font-weight:400">/20</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if so.decision %}<span class="badge badge-{{ so.decision }}">{{ so.decision }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <div class="td-actions">
+              <a href="{% url 'soutenance_detail' so.pk %}" class="btn btn-outline btn-sm">👁</a>
+              {% if request.session.role == 'admin' %}
+              <a href="{% url 'soutenance_delete' so.pk %}" class="btn btn-danger btn-sm">🗑</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" style="text-align:center;padding:2.5rem;color:var(--gray3)">Aucune soutenance.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

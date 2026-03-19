@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord — Admin{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block content %}
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-num">{{ nb_etudiants }}</div>
+    <div class="stat-label">Étudiants</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-num">{{ nb_encadreurs }}</div>
+    <div class="stat-label">Encadreurs</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-num">{{ nb_stages }}</div>
+    <div class="stat-label">Stages</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-num">{{ nb_soutenances }}</div>
+    <div class="stat-label">Soutenances</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-num">{{ nb_entreprises }}</div>
+    <div class="stat-label">Entreprises</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+
+  <!-- Stages par statut -->
+  <div class="card">
+    <div class="card-header"><h2>Répartition des stages</h2></div>
+    <div class="card-body">
+      {% for statut, count in stages_by_statut.items %}
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:.7rem 0;border-bottom:1px solid var(--gray2)">
+        <span class="badge badge-{{ statut }}">{{ statut }}</span>
+        <div style="display:flex;align-items:center;gap:.75rem">
+          <div style="height:6px;border-radius:3px;background:var(--gray2);width:100px;overflow:hidden">
+            <div style="height:100%;background:var(--gold);width:{% if nb_stages %}{{ count|floatformat:0 }}%{% else %}0%{% endif %}"></div>
+          </div>
+          <strong style="font-family:'Playfair Display',serif;min-width:24px;text-align:right">{{ count }}</strong>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Actions rapides -->
+  <div class="card">
+    <div class="card-header"><h2>Actions rapides</h2></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:.6rem">
+      <a href="{% url 'etudiant_create' %}"   class="btn btn-outline">🎓 Ajouter un étudiant</a>
+      <a href="{% url 'encadreur_create' %}"  class="btn btn-outline">👤 Ajouter un encadreur</a>
+      <a href="{% url 'entreprise_create' %}" class="btn btn-outline">🏢 Ajouter une entreprise</a>
+      <a href="{% url 'stage_create' %}"      class="btn btn-outline">📋 Créer un stage</a>
+      <a href="{% url 'soutenance_create' %}" class="btn btn-outline">🏛 Planifier une soutenance</a>
+      <a href="{% url 'jury_create' %}"       class="btn btn-outline">⚖ Composer un jury</a>
+      <hr style="border:none;border-top:1px solid var(--gray2);margin:.2rem 0">
+      <a href="{% url 'user_list' %}"  class="btn btn-primary">🔑 Gérer les comptes</a>
+      <a href="{% url 'audit_list' %}" class="btn btn-primary">📜 Journal d'audit</a>
+    </div>
+  </div>
+
+  {% comment %} <!-- Paramètres compte -->
+  <div class="card" style="grid-column:1/-1;border-left:4px solid var(--navy)">
+    <div class="card-header"><h2>⚙️ Paramètres du compte</h2></div>
+    <div class="card-body">
+      <p style="margin-bottom:1rem">Gérer votre mot de passe et consulter vos informations.</p>
+      <a href="{% url 'user_change_password' request.session.user_id %}" class="btn btn-navy">🔑 Changer mot de passe</a>
+    </div>
+  </div> {% endcomment %}
+
+  <!-- Soutenances récentes -->
+  <div class="card" style="grid-column:1/-1">
+    <div class="card-header">
+      <h2>Soutenances récentes</h2>
+      <a href="{% url 'soutenance_list' %}" class="btn btn-outline btn-sm">Voir tout</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Étudiant</th><th>Sujet</th><th>Date</th><th>Salle</th><th>Statut</th><th>Note</th><th></th></tr></thead>
+        <tbody>
+          {% for so in soutenances_recentes %}
+          <tr>
+            <td><strong>{{ so.id_stage.id_etudiant.nom }} {{ so.id_stage.id_etudiant.prenom }}</strong></td>
+            <td style="font-size:.83rem">{{ so.id_stage.sujet|truncatechars:40 }}</td>
+            <td style="font-size:.83rem">{{ so.date_soutenance|date:"d/m/Y H:i" }}</td>
+            <td style="font-size:.83rem">{{ so.salle }}</td>
+            <td><span class="badge badge-{{ so.statut }}">{{ so.statut }}</span></td>
+            <td>{% if so.note_finale %}<strong>{{ so.note_finale }}/20</strong>{% else %}—{% endif %}</td>
+            <td><a href="{% url 'soutenance_detail' so.pk %}" class="btn btn-outline btn-sm">👁</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" style="text-align:center;color:var(--gray3);padding:1.5rem">Aucune soutenance.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

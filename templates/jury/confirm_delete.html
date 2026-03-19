@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Retirer membre jury{% endblock %}
+{% block page_title %}Retirer du jury{% endblock %}
+{% block content %}
+<div class="card" style="max-width:480px;margin:0 auto;text-align:center">
+  <div class="card-body">
+    <div style="font-size:3rem;margin-bottom:1rem">⚠️</div>
+    <h3 style="font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.5rem">Confirmer le retrait</h3>
+    <p style="color:var(--gray3);font-size:.9rem;margin-bottom:1.5rem">
+      Retirer <strong>{{ obj.id_encadreur.nom }} {{ obj.id_encadreur.prenom }}</strong>
+      du jury de la soutenance <strong>#{{ obj.id_soutenance.id_soutenance }}</strong> ?
+    </p>
+    <form method="post" style="display:flex;gap:.75rem;justify-content:center">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">🗑 Retirer</button>
+      <a href="{% url 'jury_list' %}" class="btn btn-outline">Annuler</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

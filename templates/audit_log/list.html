@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Journal d'audit{% endblock %}
+{% block page_title %}Journal d'audit{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Journal d'audit Oracle</h2>
+  <span style="font-size:.82rem;color:var(--gray3);background:var(--gray2);padding:.3rem .8rem;border-radius:20px">
+    Dernières 200 entrées
+  </span>
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="filter-bar" style="display:grid;grid-template-columns:auto auto auto;gap:.5rem;align-items:center">
+      <select id="filter-table" class="form-control">
+        <option value="">Toutes les tables</option>
+        {% for t in tables %}
+        <option value="{{ t }}" {% if table == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+      <select id="filter-action" class="form-control">
+        <option value="">Toutes les actions</option>
+        <option value="INSERT" {% if action == 'INSERT' %}selected{% endif %}>INSERT</option>
+        <option value="UPDATE" {% if action == 'UPDATE' %}selected{% endif %}>UPDATE</option>
+        <option value="DELETE" {% if action == 'DELETE' %}selected{% endif %}>DELETE</option>
+      </select>
+      {% if table or action %}
+      <a href="{% url 'audit_list' %}" class="btn btn-outline btn-sm">✕ Réinit</a>
+      {% else %}
+      <div></div>
+      {% endif %}
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ logs|length }} entrée(s)</span>
+  </div>
+  <script>
+    document.getElementById('filter-table').addEventListener('change', applyAuditFilter);
+    document.getElementById('filter-action').addEventListener('change', applyAuditFilter);
+    async function applyAuditFilter() {
+      const table = document.getElementById('filter-table').value;
+      const action = document.getElementById('filter-action').value;
+      const params = new URLSearchParams();
+      if (table) params.append('table', table);
+      if (action) params.append('action', action);
+      try {
+        const response = await fetch('{% url "audit_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTbody = doc.querySelector('tbody');
+        const oldTbody = document.querySelector('tbody');
+        if (newTbody && oldTbody) oldTbody.innerHTML = newTbody.innerHTML;
+      } catch (error) { console.error('Erreur:', error); }
+    }
+  </script>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Table</th>
+          <th>Action</th>
+          <th>Ancienne valeur</th>
+          <th>Nouvelle valeur</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>
+            <span style="font-family:monospace;font-size:.8rem;background:var(--navy);color:var(--gold);
+                         padding:.15rem .45rem;border-radius:4px">
+              {{ log.nom_table }}
+            </span>
+          </td>
+          <td>
+            {% if log.action == 'INSERT' %}
+              <span class="badge badge-valide">INSERT</span>
+            {% elif log.action == 'UPDATE' %}
+              <span class="badge badge-en_cours">UPDATE</span>
+            {% else %}
+              <span class="badge badge-refuse">DELETE</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--gray3);max-width:180px;word-break:break-all">
+            {{ log.ancienne_val|default:"—"|truncatechars:80 }}
+          </td>
+          <td style="font-size:.78rem;color:var(--navy);max-width:180px;word-break:break-all">
+            {{ log.nouvelle_val|default:"—"|truncatechars:80 }}
+          </td>
+          <td style="font-size:.8rem;white-space:nowrap">{{ log.date_action|date:"d/m/Y"|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--gray3)">
+          Aucune entrée dans le journal.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

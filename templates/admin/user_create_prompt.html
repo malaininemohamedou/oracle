@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Créer un utilisateur{% endblock %}
+{% block page_title %}Créer un utilisateur{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Créer un compte administrateur</h2>
+  <a href="{% url 'user_list' %}" class="btn btn-outline">← Retour</a>
+</div>
+
+<!-- CRÉER UN ADMINISTRATEUR -->
+<div class="card" style="max-width: 600px">
+  <div class="card-header">
+    <h3>Créer un administrateur</h3>
+  </div>
+  <div class="card-body">
+    <p style="font-size: 0.85rem; color: var(--gray3); margin-bottom: 1rem">
+      Les administrateurs sont créés directement et activés immédiatement.
+    </p>
+    <a href="{% url 'user_create' %}?role=admin" class="btn btn-warning">
+      ⚙️ Créer un administrateur
+    </a>
+  </div>
+</div>
+
+{% endblock %}

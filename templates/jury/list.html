@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Jury{% endblock %}
+{% block page_title %}Composition des jurys{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Jurys</h2>
+  {% if request.session.role == 'admin' %}
+  <a href="{% url 'jury_create' %}" class="btn btn-gold">➕ Ajouter un membre</a>
+  {% endif %}
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="filter-bar" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.5rem;align-items:center">
+      <input type="text" id="filter-sujet" class="form-control" placeholder="Sujet du stage" value="{{ sujet_filter }}">
+      <input type="text" id="filter-etudiant" class="form-control" placeholder="Étudiant" value="{{ etudiant_filter }}">
+      <input type="text" id="filter-encadreur" class="form-control" placeholder="Encadreur" value="{{ encadreur_filter }}">
+      <a href="{% url 'jury_list' %}" class="btn btn-outline btn-sm">✕ Réinit</a>
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ juries|length }} membre(s)</span>
+  </div>
+  <script>
+    let debounceTimer = null;
+    
+    document.getElementById('filter-sujet').addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyJuryFilter, 500);
+    });
+    document.getElementById('filter-etudiant').addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyJuryFilter, 500);
+    });
+    document.getElementById('filter-encadreur').addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyJuryFilter, 500);
+    });
+    
+    async function applyJuryFilter() {
+      const sujet = document.getElementById('filter-sujet').value;
+      const etudiant = document.getElementById('filter-etudiant').value;
+      const encadreur = document.getElementById('filter-encadreur').value;
+      
+      const params = new URLSearchParams();
+      if (sujet) params.append('sujet', sujet);
+      if (etudiant) params.append('etudiant', etudiant);
+      if (encadreur) params.append('encadreur', encadreur);
+      
+      try {
+        const response = await fetch('{% url "jury_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTbody = doc.querySelector('tbody');
+        const oldTbody = document.querySelector('tbody');
+        if (newTbody && oldTbody) oldTbody.innerHTML = newTbody.innerHTML;
+      } catch (error) { console.error('Erreur:', error); }
+    }
+  </script>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Sujet du stage</th><th>Étudiant</th><th>Encadreur</th><th>Statut</th><th>Rôle jury</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for j in juries %}
+        <tr>
+          <td style="max-width:250px">
+            <a href="{% url 'soutenance_detail' j.id_soutenance.pk %}" style="color:var(--blue);font-weight:500">
+              {{ j.id_soutenance.id_stage.sujet|truncatechars:50 }}
+            </a>
+            <div style="font-size:.75rem;color:var(--gray3)">{{ j.id_soutenance.date_soutenance|date:"d/m/Y H:i" }}</div>
+          </td>
+          <td style="font-size:.85rem">
+            {{ j.id_soutenance.id_stage.id_etudiant.nom }}
+            {{ j.id_soutenance.id_stage.id_etudiant.prenom }}
+          </td>
+          <td>
+            <a href="{% url 'encadreur_detail' j.id_encadreur.pk %}" style="color:var(--navy)">
+              {{ j.id_encadreur.nom }} {{ j.id_encadreur.prenom }}
+            </a>
+          </td>
+          <td>
+            <span class="badge {% if j.id_soutenance.statut == 'en_cours' %}badge-warning{% elif j.id_soutenance.statut == 'soutenue' %}badge-success{% else %}badge-info{% endif %}">
+              {{ j.id_soutenance.get_statut_display }}
+            </span>
+          </td>
+          <td><span class="badge badge-{{ j.role_jury }}">{{ j.role_jury }}</span></td>
+          <td>
+            {% if request.session.role == 'admin' %}
+              {% if j.id_soutenance.statut in 'en_cours,soutenue' %}
+                <button class="btn btn-secondary btn-sm" type="button" disabled 
+                        title="Impossible de retirer un membre d'une soutenance en cours ou terminée">🗑 Retirer</button>
+              {% else %}
+                <a href="#" class="btn btn-danger btn-sm"
+                   onclick="event.preventDefault(); showConfirmationModal('Êtes-vous sûr de vouloir retirer ce membre du jury ?', 'Retirer du jury', '{% url 'jury_delete' j.pk %}')">🗑 Retirer</a>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--gray3)">Aucun membre de jury.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

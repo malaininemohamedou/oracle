@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Encadreurs{% endblock %}
+{% block page_title %}Encadreurs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Liste des encadreurs</h2>
+  {% if request.session.role == 'admin' %}
+  <a href="{% url 'encadreur_create' %}" class="btn btn-gold">➕ Nouvel encadreur</a>
+  {% endif %}
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="filter-bar" style="display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem;align-items:center">
+      <input type="text" id="filter-nom" value="{{ nom }}" class="form-control" placeholder="Nom complet">
+      <input type="text" id="filter-email" value="{{ email }}" class="form-control" placeholder="Email">
+      <a href="{% url 'encadreur_list' %}" class="btn btn-outline btn-sm">✕ Réinit</a>
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ encadreurs|length }} résultat(s)</span>
+  </div>
+  <script>
+    let debounceTimer = null;
+    document.getElementById('filter-nom').addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyEncadreurFilter, 500);
+    });
+    document.getElementById('filter-email').addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyEncadreurFilter, 500);
+    });
+    async function applyEncadreurFilter() {
+      const nom = document.getElementById('filter-nom').value;
+      const email = document.getElementById('filter-email').value;
+      const params = new URLSearchParams();
+      if (nom) params.append('nom', nom);
+      if (email) params.append('email', email);
+      try {
+        const response = await fetch('{% url "encadreur_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTbody = doc.querySelector('tbody');
+        const oldTbody = document.querySelector('tbody');
+        if (newTbody && oldTbody) oldTbody.innerHTML = newTbody.innerHTML;
+      } catch (error) { console.error('Erreur:', error); }
+    }
+  </script>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nom complet</th><th>Email</th><th>Type</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for e in encadreurs %}
+        <tr>
+          <td><strong>{{ e.nom }} {{ e.prenom }}</strong></td>
+          <td style="font-size:.83rem">{{ e.email }}</td>
+          <td><span class="badge badge-{{ e.type_encadreur }}">{{ e.type_encadreur }}</span></td>
+          <td>
+            <div class="td-actions">
+              <a href="{% url 'encadreur_detail' e.pk %}" class="btn btn-outline btn-sm">👁 Voir</a>
+              {% if request.session.role == 'admin' %}
+              <a href="{% url 'encadreur_edit' e.pk %}" class="btn btn-primary btn-sm">✏</a>
+              <a href="{% url 'encadreur_delete' e.pk %}" class="btn btn-danger btn-sm">🗑</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--gray3)">Aucun encadreur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

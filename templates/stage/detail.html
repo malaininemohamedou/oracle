@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block title %}Stage — {{ stage.sujet|truncatechars:40 }}{% endblock %}
+{% block page_title %}Detail du stage{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2 style="max-width:700px">{{ stage.sujet }}</h2>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    {% if peut_valider %}
+    <form method="post" action="{% url 'stage_valider' stage.pk %}" id="form_valider_stage">
+      {% csrf_token %}
+      <button type="button" class="btn btn-success"
+              onclick="showFormConfirmationModal('Êtes-vous sûr de vouloir valider ce stage ?', 'Valider le stage', document.getElementById('form_valider_stage'))">Valider le stage</button>
+    </form>
+    {% endif %}
+
+    {% if peut_planifier %}
+    <a href="{% url 'soutenance_create' %}?stage_id={{ stage.pk }}" class="btn btn-warning">
+      Planifier soutenance
+    </a>
+    {% endif %}
+
+    {% if peut_modifier %}
+    <a href="{% url 'stage_edit' stage.pk %}" class="btn btn-primary">Modifier</a>
+    {% endif %}
+
+    {% if peut_supprimer %}
+    <a href="{% url 'stage_delete' stage.pk %}" class="btn btn-danger btn-sm">Supprimer</a>
+    {% endif %}
+
+    <a href="{% url 'stage_list' %}" class="btn btn-outline">Retour</a>
+  </div>
+</div>
+
+{% if stage.statut == 'valide' and not soutenance %}
+<div style="background:#fff8e1;border:1px solid #ffe082;border-radius:8px;
+            padding:.85rem 1.2rem;margin-bottom:1.25rem">
+  Stage valide — aucune soutenance planifiee.
+  {% if role == 'admin' %}
+  <a href="{% url 'soutenance_create' %}?stage_id={{ stage.pk }}" style="color:var(--gold);font-weight:600">
+    Planifier maintenant
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if sout_active %}
+<div style="background:#fff3e0;border:1px solid var(--orange);border-radius:8px;
+            padding:.85rem 1.2rem;margin-bottom:1.25rem">
+  <strong style="color:var(--orange)">Soutenance en cours ou terminee</strong>
+  — modification et suppression du stage bloquees.
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+
+  <div class="card">
+    <div class="card-header"><h2>Informations du stage</h2></div>
+    <div class="card-body detail-grid">
+      <div class="detail-item" style="grid-column:1/-1">
+        <label>Sujet</label><p>{{ stage.sujet }}</p></div>
+      <div class="detail-item">
+        <label>Statut</label>
+        <p><span class="badge badge-{{ stage.statut }}">{{ stage.statut }}</span></p></div>
+      <div class="detail-item"><label>Date de debut</label>
+        <p>{{ stage.date_debut|date:"d/m/Y" }}</p></div>
+      <div class="detail-item"><label>Date de fin</label>
+        <p>{{ stage.date_fin|date:"d/m/Y" }}</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Etudiant</h2></div>
+    <div class="card-body detail-grid">
+      <div class="detail-item"><label>Matricule</label>
+        <p>{{ stage.id_etudiant.matricule }}</p></div>
+      <div class="detail-item"><label>Nom complet</label>
+        <p><a href="{% url 'etudiant_detail' stage.id_etudiant.pk %}" style="color:var(--blue)">
+          {{ stage.id_etudiant.nom }} {{ stage.id_etudiant.prenom }}
+        </a></p></div>
+      <div class="detail-item"><label>Filiere</label><p>{{ stage.id_etudiant.filiere }}</p></div>
+      <div class="detail-item"><label>Niveau</label><p>{{ stage.id_etudiant.niveau }}</p></div>
+      <div class="detail-item"><label>Email</label>
+        <p style="font-size:.85rem">{{ stage.id_etudiant.email }}</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Entreprise</h2></div>
+    <div class="card-body detail-grid">
+      <div class="detail-item"><label>Nom</label><p>{{ stage.id_entreprise.nom }}</p></div>
+      <div class="detail-item"><label>Adresse</label>
+        <p>{{ stage.id_entreprise.adresse|default:"--" }}</p></div>
+      <div class="detail-item"><label>Telephone</label>
+        <p>{{ stage.id_entreprise.telephone|default:"--" }}</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Encadreurs ({{ nb_enc }}/2)</h2>
+      {% if peut_add_enc %}
+      <a href="{% url 'stage_encadreur_add' stage.pk %}" class="btn btn-gold btn-sm">➕ Ajouter</a>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Encadreur</th><th>Type</th><th>Role</th>
+          {% if peut_remove_enc %}<th></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for se in stage_encadreurs %}
+          <tr>
+            <td><a href="{% url 'encadreur_detail' se.encadreur.pk %}" style="color:var(--blue)">
+              {{ se.encadreur.nom }} {{ se.encadreur.prenom }}
+            </a></td>
+            <td><span class="badge badge-{{ se.encadreur.type_encadreur }}">{{ se.encadreur.type_encadreur }}</span></td>
+            <td><span class="badge badge-{{ se.role }}">{{ se.role }}</span></td>
+            {% if peut_remove_enc %}
+            <td>
+              <a href="#"
+                 class="btn btn-danger btn-sm"
+                 onclick="event.preventDefault(); showConfirmationModal('Êtes-vous sûr de vouloir retirer {{ se.encadreur.nom }} {{ se.encadreur.prenom }} de ce stage ?', 'Retirer un encadreur', '{% url 'stage_encadreur_remove' stage.pk se.id_encadreur %}')">
+                🗑 Retirer
+              </a>
+            </td>
+            {% endif %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" style="text-align:center;color:var(--gray3);padding:1rem">
+            Aucun encadreur affecte
+            {% if peut_add_enc %}
+            — <a href="{% url 'stage_encadreur_add' stage.pk %}" style="color:var(--gold)">Ajouter un encadreur</a>
+            {% endif %}
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if role == 'admin' and stage.statut in 'propose en_cours' and not sout_active %}
+    <div style="padding:.6rem 1rem;border-top:1px solid var(--gray2);font-size:.78rem;color:var(--gray3)">
+      Maximum 2 encadreurs par stage. Modification possible tant que le stage est propose ou en cours.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% if soutenance %}
+<div class="card" style="margin-top:1.25rem">
+  <div class="card-header">
+    <h2>Soutenance associee</h2>
+    <a href="{% url 'soutenance_detail' soutenance.pk %}" class="btn btn-outline btn-sm">Voir</a>
+  </div>
+  <div class="card-body detail-grid">
+    <div class="detail-item"><label>Date</label>
+      <p>{{ soutenance.date_soutenance|date:"d/m/Y a H:i" }}</p></div>
+    <div class="detail-item"><label>Salle</label><p>{{ soutenance.salle }}</p></div>
+    <div class="detail-item"><label>Statut</label>
+      <p><span class="badge badge-{{ soutenance.statut }}">{{ soutenance.statut }}</span></p></div>
+    {% if soutenance.note_finale %}
+    <div class="detail-item"><label>Note finale</label>
+      <p style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;
+                color:{% if soutenance.note_finale >= 10 %}var(--green){% else %}var(--red){% endif %}">
+        {{ soutenance.note_finale }}/20
+      </p></div>
+    <div class="detail-item"><label>Decision</label>
+      <p><span class="badge badge-{{ soutenance.decision }}">{{ soutenance.decision|upper }}</span></p></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

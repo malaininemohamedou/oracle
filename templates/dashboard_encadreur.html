@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord — Encadreur{% endblock %}
+{% block page_title %}Mon espace encadreur{% endblock %}
+{% block content %}
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-num">{{ nb_etudiants }}</div>
+    <div class="stat-label">Étudiants encadrés</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-num">{{ nb_stages }}</div>
+    <div class="stat-label">Stages supervisés</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-num">{{ stages_by_statut.valide }}</div>
+    <div class="stat-label">Stages validés</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-num">{{ nb_soutenances }}</div>
+    <div class="stat-label">Jurys</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+
+  <!-- Soutenances à ouvrir (président) -->
+  {% if sout_a_ouvrir %}
+  <div class="card" style="grid-column:1/-1;border-left:4px solid var(--green)">
+    <div class="card-header" style="background:#f0fff4">
+      <h2 style="color:var(--green)">⚡ Vous êtes président — soutenance(s) à ouvrir</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Étudiant</th><th>Sujet</th><th>Date prévue</th><th>Salle</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for j in sout_a_ouvrir %}
+          <tr>
+            <td><strong>{{ j.id_soutenance.id_stage.id_etudiant.nom }} {{ j.id_soutenance.id_stage.id_etudiant.prenom }}</strong></td>
+            <td style="font-size:.83rem">{{ j.id_soutenance.id_stage.sujet|truncatechars:45 }}</td>
+            <td style="font-size:.83rem">{{ j.id_soutenance.date_soutenance|date:"d/m/Y à H:i" }}</td>
+            <td>{{ j.id_soutenance.salle }}</td>
+            <td>
+              <form method="post" action="{% url 'soutenance_ouvrir' j.id_soutenance.pk %}" id="form_ouvrir_{{ j.id_soutenance.pk }}">
+                {% csrf_token %}
+                <button type="button" class="btn btn-success btn-sm"
+                        onclick="showFormConfirmationModal('Ouvrir la soutenance et démarrer les évaluations ?', 'Ouvrir la soutenance', document.getElementById('form_ouvrir_{{ j.id_soutenance.pk }}'))">
+                  ▶ Ouvrir
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Soutenances en cours à évaluer -->
+  {% if soutenances_encours %}
+  <div class="card" style="grid-column:1/-1;border-left:4px solid var(--orange)">
+    <div class="card-header" style="background:#fffbf0">
+      <h2 style="color:var(--orange)">📝 Soutenances en cours — à évaluer</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Étudiant</th><th>Sujet</th><th>Salle</th><th></th></tr></thead>
+        <tbody>
+          {% for so in soutenances_encours %}
+          <tr>
+            <td><strong>{{ so.id_stage.id_etudiant.nom }} {{ so.id_stage.id_etudiant.prenom }}</strong></td>
+            <td style="font-size:.83rem">{{ so.id_stage.sujet|truncatechars:45 }}</td>
+            <td>{{ so.salle }}</td>
+            <td><a href="{% url 'soutenance_detail' so.pk %}" class="btn btn-gold btn-sm">Évaluer →</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Répartition stages -->
+  <div class="card">
+    <div class="card-header"><h2>Mes stages supervisés</h2></div>
+    <div class="card-body">
+      {% for statut, count in stages_by_statut.items %}
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  padding:.65rem 0;border-bottom:1px solid var(--gray2)">
+        <span class="badge badge-{{ statut }}">{{ statut }}</span>
+        <strong style="font-family:'Playfair Display',serif">{{ count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Accès rapide -->
+  <div class="card">
+    <div class="card-header"><h2>Accès rapide</h2></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:.6rem">
+      <a href="{% url 'etudiant_list' %}"   class="btn btn-primary">🎓 Mes étudiants</a>
+      <a href="{% url 'stage_list' %}"      class="btn btn-primary">📋 Mes stages</a>
+      <a href="{% url 'soutenance_list' %}" class="btn btn-primary">🏛 Mes jurys</a>
+    </div>
+  </div>
+
+
+
+</div>
+{% endblock %}

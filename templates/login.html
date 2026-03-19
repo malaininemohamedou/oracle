@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion — ORACLE Projet</title>
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<!-- Font Awesome pour des icônes plus modernes -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-logo">O</div>
+    <h1>ORACLE Projet</h1>
+    <p class="login-subtitle">Système de gestion des stages et soutenances</p>
+
+    {% if messages %}
+    <div class="alerts">
+      {% for msg in messages %}
+      <div class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i>
+        {{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if form.errors %}
+    <div class="error-message">
+      <i class="fas fa-exclamation-triangle"></i>
+      <span>Identifiant ou mot de passe incorrect.</span>
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="login">Identifiant</label>
+        <input type="text" id="login" name="login" class="form-control {% if form.login.errors %}is-invalid{% endif %}"
+               placeholder="ex: ie20882 ou admin" 
+               value="{{ form.login.value|default:'' }}"
+               required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <div class="password-wrapper">
+          <input type="password" id="password" name="password" class="form-control password-input {% if form.password.errors %}is-invalid{% endif %}"
+                 placeholder="••••••••" required>
+          <button type="button" class="toggle-password-btn" 
+                  onclick="togglePasswordVisibility('password', this)"
+                  aria-label="Afficher/masquer le mot de passe">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-sign-in-alt" style="margin-right: 0.5rem;"></i>
+        Se connecter
+      </button>
+    </form>
+
+    <p style="text-align:center;margin-top:1.5rem;font-size:.75rem;color:var(--gray3)">
+      <i class="fas fa-info-circle" style="margin-right: 0.25rem;"></i>
+      Seuls les comptes actifs peuvent se connecter
+    </p>
+  </div>
+</div>
+
+<style>
+  /* Masquer les icônes de password natives des navigateurs */
+  input[type="password"]::-webkit-password-decoration,
+  input[type="password"]::-webkit-reveal-icon,
+  input[type="password"]::-webkit-textfield-decoration-container {
+    display: none !important;
+  }
+  
+  /* Pour Edge et autres navigateurs "reveal" button */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-moz-reveal {
+    display: none !important;
+  }
+
+  /* Style pour les wrappers de password */
+  .password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .password-input {
+    padding-right: 3rem !important;
+    width: 100%;
+  }
+
+  .toggle-password-btn {
+    position: absolute;
+    right: 0.25rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0.5rem 0.5rem;
+    color: var(--gray3, #6c757d);
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+    z-index: 10;
+    line-height: 1;
+  }
+
+  .toggle-password-btn:hover {
+    color: var(--primary-color, #007bff);
+  }
+
+  .toggle-password-btn:focus {
+    outline: 2px solid var(--primary-color, #007bff);
+    outline-offset: -2px;
+    color: var(--primary-color, #007bff);
+  }
+
+  .toggle-password-btn i {
+    font-size: 1.1rem;
+    pointer-events: none;
+  }
+
+  /* Style pour les messages d'erreur */
+  .error-message {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    border: 1px solid #f5c6cb;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .error-message i {
+    font-size: 1.1rem;
+  }
+
+  /* S'assurer qu'il n'y a pas de doublons */
+  .alerts .alert {
+    margin-bottom: 0.5rem;
+  }
+
+  .alerts .alert:last-child {
+    margin-bottom: 0;
+  }
+</style>
+
+<script>
+function togglePasswordVisibility(fieldId, button) {
+  const field = document.getElementById(fieldId);
+  const icon = button.querySelector('i');
+  
+  if (field.type === 'password') {
+    field.type = 'text';
+    icon.classList.remove('fa-eye');
+    icon.classList.add('fa-eye-slash');
+    button.setAttribute('aria-label', 'Masquer le mot de passe');
+  } else {
+    field.type = 'password';
+    icon.classList.remove('fa-eye-slash');
+    icon.classList.add('fa-eye');
+    button.setAttribute('aria-label', 'Afficher le mot de passe');
+  }
+}
+
+// Empêcher la soumission multiple du formulaire
+document.querySelector('form').addEventListener('submit', function(e) {
+  const submitBtn = this.querySelector('button[type="submit"]');
+  if (submitBtn.disabled) {
+    e.preventDefault();
+  } else {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right: 0.5rem;"></i>Connexion...';
+  }
+});
+</script>
+</body>
+</html>
+

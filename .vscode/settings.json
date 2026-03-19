@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^powershell -Command \"Remove-Item -Path 'CORRECTIONS_UTILISATEUR\\.md', 'UTILISATEUR_GUIDE\\.md', 'README_UTILISATEUR\\.md', 'AVANT_APRES\\.md', 'validate_utilisateur\\.py', 'utilisateur/forms\\.py', 'utilisateur/migrate_passwords\\.py' -Force -ErrorAction SilentlyContinue; Remove-Item -Path 'utilisateur/management' -Recurse -Force -ErrorAction SilentlyContinue; Write-Host 'Fichiers supprimés'; Get-ChildItem -Path '\\.' -Name \\| Where-Object \\{\\$_ -match '\\(CORRECTIONS\\|UTILISATEUR_GUIDE\\|README_UTILISATEUR\\|AVANT_APRES\\|validate\\)'\\}  \\| ForEach-Object \\{ Write-Host \\\\\"Reste: \\$_\\\\\" \\}\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

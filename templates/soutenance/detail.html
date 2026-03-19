@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+{% block title %}Soutenance #{{ soutenance.id_soutenance }}{% endblock %}
+{% block page_title %}Soutenance #{{ soutenance.id_soutenance }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2>{{ soutenance.id_stage.id_etudiant.nom }} {{ soutenance.id_stage.id_etudiant.prenom }}</h2>
+    <div style="color:var(--gray3);font-size:.85rem;margin-top:.2rem">
+      {{ soutenance.id_stage.sujet|truncatechars:70 }}
+    </div>
+  </div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+
+    {% if peut_ouvrir %}
+    <form method="post" action="{% url 'soutenance_ouvrir' soutenance.pk %}" id="form_ouvrir">
+      {% csrf_token %}
+      <button type="button" class="btn btn-success"
+              onclick="showFormConfirmationModal('Ouvrir la soutenance et démarrer les évaluations ?', 'Ouvrir la soutenance', document.getElementById('form_ouvrir'))">
+        Ouvrir la soutenance
+      </button>
+    </form>
+    {% endif %}
+
+    {% if peut_fermer %}
+    <form method="post" action="{% url 'soutenance_fermer' soutenance.pk %}" id="form_fermer">
+      {% csrf_token %}
+      <button type="button" class="btn btn-warning"
+              onclick="showFormConfirmationModal('Fermer et calculer la note finale ?', 'Fermer la soutenance', document.getElementById('form_fermer'))">
+        Fermer la soutenance
+      </button>
+    </form>
+    {% endif %}
+
+    {% if peut_supprimer %}
+    <a href="{% url 'soutenance_delete' soutenance.pk %}" class="btn btn-danger btn-sm">Supprimer</a>
+    {% endif %}
+    <a href="{% url 'soutenance_list' %}" class="btn btn-outline">Retour</a>
+  </div>
+</div>
+
+{% if soutenance.statut == 'planifiee' %}
+<div style="background:#ede7f6;border:1px solid #7e57c2;border-radius:8px;
+            padding:.85rem 1.2rem;margin-bottom:1.25rem">
+  <strong style="color:#4527a0">Soutenance planifiee</strong>
+  — {{ soutenance.date_soutenance|date:"d/m/Y a H:i" }}, salle {{ soutenance.salle }}
+  {% if role_jury == 'president' %}
+  <span style="color:var(--gray3);font-size:.85rem"> — Vous etes president, vous pouvez ouvrir</span>
+  {% elif role_jury %}
+  <span style="color:var(--gray3);font-size:.85rem"> — Vous etes {{ role_jury }}</span>
+  {% endif %}
+</div>
+{% elif soutenance.statut == 'en_cours' %}
+<div style="background:#e8f5e9;border:1px solid var(--green);border-radius:8px;
+            padding:.85rem 1.2rem;margin-bottom:1.25rem">
+  <strong style="color:var(--green)">Soutenance en cours</strong>
+  {% if peut_evaluer %}
+  <span style="color:var(--gray3);font-size:.85rem"> — Votre evaluation est attendue</span>
+  {% elif deja_evalue %}
+  <span style="color:var(--gray3);font-size:.85rem"> — Vous avez deja evalue cette soutenance</span>
+  {% elif role_jury == 'president' %}
+  <span style="color:var(--gray3);font-size:.85rem"> — Vous pouvez fermer apres toutes les evaluations</span>
+  {% endif %}
+</div>
+{% elif soutenance.statut == 'soutenue' %}
+<div style="background:#e8f5e9;border:1px solid var(--green);border-radius:8px;
+            padding:.85rem 1.2rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:1rem">
+  <strong style="color:var(--green)">Soutenance terminee</strong>
+  <span style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;
+               color:{% if soutenance.note_finale >= 10 %}var(--green){% else %}var(--red){% endif %}">
+    {{ soutenance.note_finale }}/20
+  </span>
+  <span class="badge badge-{{ soutenance.decision }}">{{ soutenance.decision|upper }}</span>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+
+  <div class="card">
+    <div class="card-header"><h2>Informations</h2></div>
+    <div class="card-body detail-grid">
+      <div class="detail-item"><label>Date</label>
+        <p>{{ soutenance.date_soutenance|date:"d/m/Y" }}</p></div>
+      <div class="detail-item"><label>Heure</label>
+        <p>{{ soutenance.date_soutenance|date:"H:i" }}</p></div>
+      <div class="detail-item"><label>Salle</label><p>{{ soutenance.salle }}</p></div>
+      <div class="detail-item"><label>Statut</label>
+        <p><span class="badge badge-{{ soutenance.statut }}">{{ soutenance.statut }}</span></p></div>
+      <div class="detail-item"><label>Etudiant</label>
+        <p><a href="{% url 'etudiant_detail' soutenance.id_stage.id_etudiant.pk %}" style="color:var(--blue)">
+          {{ soutenance.id_stage.id_etudiant.nom }} {{ soutenance.id_stage.id_etudiant.prenom }}
+          ({{ soutenance.id_stage.id_etudiant.matricule }})
+        </a></p></div>
+      <div class="detail-item"><label>Stage</label>
+        <p><a href="{% url 'stage_detail' soutenance.id_stage.pk %}" style="color:var(--blue)">
+          {{ soutenance.id_stage.sujet|truncatechars:50 }}
+        </a></p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Jury ({{ jury|length }} membre{{ jury|length|pluralize }})</h2>
+      {% if request.session.role == 'admin' and soutenance.statut != 'soutenue' %}
+      <a href="{% url 'jury_create' %}?soutenance_id={{ soutenance.pk }}&next={% url 'soutenance_detail' soutenance.pk %}" class="btn btn-outline btn-sm">+ Ajouter au jury</a>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Encadreur</th><th>Role</th>
+          {% if request.session.role == 'admin' %}<th></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for j in jury %}
+          <tr {% if j.id_encadreur.id_encadreur == request.session.id_encadreur %}
+              style="background:#f0fff4"{% endif %}>
+            <td>
+              <a href="{% url 'encadreur_detail' j.id_encadreur.pk %}" style="color:var(--navy)">
+                {{ j.id_encadreur.nom }} {{ j.id_encadreur.prenom }}
+              </a>
+              {% if j.id_encadreur.id_encadreur == request.session.id_encadreur %}
+              <span style="font-size:.72rem;color:var(--green);font-weight:600"> (vous)</span>
+              {% endif %}
+            </td>
+            <td><span class="badge badge-{{ j.role_jury }}">{{ j.role_jury }}</span></td>
+            {% if request.session.role == 'admin' %}
+            <td>
+              {% if soutenance.statut == 'planifiee' %}
+              <a href="#" class="btn btn-danger btn-sm"
+                 onclick="event.preventDefault(); showConfirmationModal('Êtes-vous sûr de vouloir retirer ce membre du jury ?', 'Retirer du jury', '{% url 'jury_delete' j.pk %}')">X</a>
+              {% endif %}
+            </td>
+            {% endif %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" style="text-align:center;color:var(--gray3);padding:1rem">
+            Aucun membre du jury.
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="card" style="margin-top:1.25rem">
+  <div class="card-header"><h2>Evaluations ({{ evaluations|length }})</h2></div>
+
+  {% if peut_evaluer %}
+  <div style="padding:1.2rem 1.4rem;background:#fffde7;border-bottom:1px solid #ffe082">
+    <p style="font-size:.85rem;margin-bottom:.75rem;font-weight:500;color:var(--navy)">
+      Enregistrez votre evaluation (soutenance en cours)
+    </p>
+    <form method="post" action="{% url 'evaluation_create' soutenance.pk %}">
+      {% csrf_token %}
+      <div style="display:flex;gap:.75rem;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-group">
+          <label>Note / 20 *</label>
+          <input type="number" name="note" class="form-control"
+                 min="0" max="20" step="0.5" style="width:110px" required>
+        </div>
+        <div class="form-group" style="flex:1;min-width:220px">
+          <label>Remarque</label>
+          <input type="text" name="remarque" class="form-control"
+                 placeholder="Commentaire optionnel...">
+        </div>
+        <button type="submit" class="btn btn-gold">Valider mon evaluation</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Evaluateur</th><th>Role jury</th><th>Note</th><th>Remarque</th></tr></thead>
+      <tbody>
+        {% for ev in evaluations %}
+        <tr {% if ev.id_encadreur == request.session.id_encadreur %}style="background:#f0fff4"{% endif %}>
+          <td>
+            {% for j in jury %}
+              {% if j.id_encadreur.id_encadreur == ev.id_encadreur %}
+              {{ j.id_encadreur.nom }} {{ j.id_encadreur.prenom }}
+              {% if ev.id_encadreur == request.session.id_encadreur %}
+              <span style="font-size:.72rem;color:var(--green);font-weight:600"> (vous)</span>
+              {% endif %}
+              {% endif %}
+            {% endfor %}
+          </td>
+          <td>
+            {% for j in jury %}
+              {% if j.id_encadreur.id_encadreur == ev.id_encadreur %}
+              <span class="badge badge-{{ j.role_jury }}">{{ j.role_jury }}</span>
+              {% endif %}
+            {% endfor %}
+          </td>
+          <td>
+            <strong style="font-family:'Playfair Display',serif;font-size:1.2rem">{{ ev.note }}</strong>
+            <span style="font-size:.75rem;color:var(--gray3)">/20</span>
+          </td>
+          <td style="font-size:.85rem;color:var(--gray3)">{{ ev.remarque|default:"--" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align:center;color:var(--gray3);padding:1.5rem">
+          Aucune evaluation pour l'instant.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

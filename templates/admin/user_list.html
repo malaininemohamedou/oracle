@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Utilisateurs{% endblock %}
+{% block page_title %}Gestion des utilisateurs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Comptes utilisateurs</h2>
+  <div style="display:flex;gap:.5rem;align-items:center">
+    <span style="font-size:.82rem;color:var(--gray3)">{{ users|length }} compte(s)</span>
+    <a href="{% url 'user_create_prompt' %}" class="btn btn-gold btn-sm">+ Créer utilisateur</a>
+  </div>
+</div>
+
+<!-- Filtres -->
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header">
+    <div class="filter-bar" style="display:grid;grid-template-columns:repeat(4,1fr) auto;gap:.5rem;align-items:center">
+      <select id="filter-role" class="form-control">
+        <option value="">-- Tous les rôles --</option>
+        <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+        <option value="etudiant" {% if role_filter == 'etudiant' %}selected{% endif %}>Étudiant</option>
+        <option value="encadreur" {% if role_filter == 'encadreur' %}selected{% endif %}>Encadreur</option>
+      </select>
+      
+      <select id="filter-statut" class="form-control">
+        <option value="">-- Tous les statuts --</option>
+        <option value="actif" {% if statut_filter == 'actif' %}selected{% endif %}>Actif</option>
+        <option value="inactif" {% if statut_filter == 'inactif' %}selected{% endif %}>Inactif</option>
+      </select>
+      
+      <input type="text" id="filter-email" class="form-control" placeholder="Email" value="{{ email_filter }}">
+      
+      <input type="text" id="filter-login" class="form-control" placeholder="Login" value="{{ login_filter }}">
+      
+      <a href="{% url 'user_list' %}" class="btn btn-outline btn-sm">✕ Réinit</a>
+    </div>
+    <span style="font-size:.82rem;color:var(--gray3)">{{ users|length }} compte(s)</span>
+  </div>
+</div>
+
+<script>
+// Filtrage en temps réel avec debounce
+let debounceTimer = null;
+
+function setupFilter(id) {
+  const element = document.getElementById(id);
+  if (element.tagName === 'SELECT') {
+    element.addEventListener('change', applyFilters);
+  } else {
+    element.addEventListener('input', function() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyFilters, 500);
+    });
+  }
+}
+
+setupFilter('filter-role');
+setupFilter('filter-statut');
+setupFilter('filter-email');
+setupFilter('filter-login');
+
+async function applyFilters() {
+    const role = document.getElementById('filter-role').value;
+    const statut = document.getElementById('filter-statut').value;
+    const email = document.getElementById('filter-email').value;
+    const login = document.getElementById('filter-login').value;
+    
+    const params = new URLSearchParams();
+    if (role) params.append('role', role);
+    if (statut) params.append('statut', statut);
+    if (email) params.append('email', email);
+    if (login) params.append('login', login);
+    
+    try {
+        const response = await fetch('{% url "user_list" %}' + (params.toString() ? '?' + params.toString() : ''));
+        const html = await response.text();
+        
+        // Extraire le contenu du tbody de la réponse
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTable = doc.querySelector('tbody');
+        const oldTable = document.querySelector('tbody');
+        
+        if (newTable && oldTable) {
+            oldTable.innerHTML = newTable.innerHTML;
+        }
+    } catch (error) {
+        console.error('Erreur filtrage:', error);
+    }
+}
+</script>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Login</th>
+          <th>Rôle</th>
+          <th>Email</th>
+          <th>Statut</th>
+          <th>Nom</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><strong style="font-family:monospace">{{ u.login }}</strong></td>
+          <td><span class="role-badge {{ u.role }}">{{ u.role }}</span></td>
+          <td style="font-size:.82rem">{{ u.email|default:"—" }}</td>
+          <td>
+            {% if u.actif %}
+              <span style="display:inline-flex;align-items:center;gap:.3rem;
+                           color:var(--green);font-size:.82rem;font-weight:600">
+                ● Actif
+              </span>
+            {% else %}
+              <span style="display:inline-flex;align-items:center;gap:.3rem;
+                           color:var(--gray3);font-size:.82rem;font-weight:600">
+                ○ Inactif
+              </span>
+            {% endif %}
+          </td>
+          <td style="font-size:.8rem;">
+            {% if u.etudiant_obj %}{{ u.etudiant_obj.nom }} {{ u.etudiant_obj.prenom }}
+            {% elif u.encadreur_obj %}{{ u.encadreur_obj.nom }} {{ u.encadreur_obj.prenom }}
+            {% elif u.nom and u.prenom %}{{ u.nom }} {{ u.prenom }}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <div class="td-actions">
+              {% if u.id_user == request.session.user_id %}
+              <!-- Changer mot de passe pour soi-même -->
+              <a href="{% url 'user_change_password' u.pk %}" class="btn btn-sm btn-info" title="Changer mot de passe">
+                🔑
+              </a>
+              {% else %}
+              <!-- Actions pour autres comptes -->
+              <a href="#" class="btn btn-sm {% if u.actif %}btn-warning{% else %}btn-success{% endif %}"
+                 onclick="event.preventDefault(); showConfirmationModal('{% if u.actif %}Désactiver{% else %}Activer{% endif %} {{ u.login }} ?', '{% if u.actif %}Désactiver{% else %}Activer{% endif %} le compte', '{% url 'user_toggle' u.pk %}')">
+                {% if u.actif %}⏸{% else %}▶{% endif %}
+              </a>
+              
+              <a href="{% url 'user_edit' u.pk %}" class="btn btn-primary btn-sm">✏</a>
+              
+              <!-- Supprimer -->
+              {% if u.role not in 'etudiant,encadreur' %}
+              <form id="delete_form_{{ u.pk }}" method="post" action="{% url 'user_delete' u.pk %}" style="display:none">
+                {% csrf_token %}
+              </form>
+              <a href="#" class="btn btn-danger btn-sm"
+                 onclick="event.preventDefault(); showFormConfirmationModal('Êtes-vous sûr de vouloir supprimer {{ u.login }} ? Cette action est irréversible.', 'Supprimer un utilisateur', document.getElementById('delete_form_{{ u.pk }}'))">🗑</a>
+              {% endif %}
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--gray3)">Aucun utilisateur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

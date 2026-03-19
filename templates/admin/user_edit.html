@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Modifier utilisateur{% endblock %}
+{% block page_title %}Modifier utilisateur{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Modifier — <span style="font-family:monospace">{{ obj.login }}</span></h2>
+  <a href="{% url 'user_list' %}" class="btn btn-outline">← Retour</a>
+</div>
+<div class="card" style="max-width:560px">
+  <div class="card-body">
+    {% if is_own_account %}
+    <div style="background:#fff3e0;border:1px solid #ffe082;border-radius:4px;
+                padding:0.75rem;margin-bottom:1.2rem;color:#e65100;font-size:0.85rem">
+      <strong>⚠️ Votre compte</strong><br>
+      Vous ne pouvez pas modifier votre rôle. Vous pouvez modifier votre email et votre mot de passe.
+    </div>
+    {% endif %}
+    {% if not is_own_account %}
+    <div style="background:#e3f2fd;border:1px solid #90caf9;border-radius:4px;
+                padding:1rem;margin-bottom:1.2rem;color:#1565c0;">
+      <h4 style="margin-bottom:1rem;font-size:0.9rem">ℹ️ Modification de compte</h4>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
+        <div><strong>Nom complet :</strong> {{ obj.nom|default:"-" }} {{ obj.prenom|default:"-" }}</div>
+        <div><strong>Email :</strong> {{ obj.email|default:"-" }}</div>
+        <div style="grid-column:1/-1"><strong>Rôle :</strong> {{ obj.get_role_display }}</div>
+      </div>
+      {% if is_restricted_role %}
+      <p style="font-size:0.85rem;margin-bottom:1rem">Seule la modification du mot de passe est autorisée pour ce type de compte.</p>
+      {% else %}
+      <p style="font-size:0.85rem;margin-bottom:1rem">Vous pouvez modifier l'email, le nom et le prénom. Le rôle ne peut pas être modifié.</p>
+      {% endif %}
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group" style="grid-column:1/-1">
+          <label style="font-size:0.85rem">Nouveau mot de passe <span style="color:var(--gray3);font-weight:400">(laisser vide pour ne pas changer)</span></label>
+          <div class="password-wrapper">
+            <input type="password" name="mot_de_passe" class="form-control password-input"
+                   id="pwd_edit_nonown" placeholder="••••••••"
+                   style="font-size:0.9rem">
+            <button type="button" class="toggle-password-btn"
+                    onclick="togglePasswordVisibility('pwd_edit_nonown', this)"
+                    aria-label="Afficher/masquer le mot de passe">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label style="font-size:0.85rem">Confirmer mot de passe</label>
+          <div class="password-wrapper">
+            <input type="password" name="confirm_mot_de_passe" class="form-control password-input"
+                   id="pwd_confirm_nonown" placeholder="••••••••"
+                   style="font-size:0.9rem">
+            <button type="button" class="toggle-password-btn"
+                    onclick="togglePasswordVisibility('pwd_confirm_nonown', this)"
+                    aria-label="Afficher/masquer le mot de passe">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Login</label>
+          <input type="text" class="form-control" value="{{ obj.login }}" readonly
+                 style="background:var(--gray1);cursor:not-allowed">
+        </div>
+        <div class="form-group">
+          <label>Rôle <span style="color:var(--gray3);font-weight:400">(non modifiable)</span></label>
+          <select name="role" class="form-control" disabled style="background:var(--gray1);cursor:not-allowed">
+            <option value="admin"     {% if obj.role == 'admin' %}selected{% endif %}>Admin</option>
+            <option value="etudiant"  {% if obj.role == 'etudiant' %}selected{% endif %}>Étudiant</option>
+            <option value="encadreur" {% if obj.role == 'encadreur' %}selected{% endif %}>Encadreur</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nom</label>
+          <input type="text" name="nom" class="form-control" value="{{ obj.nom|default:'' }}"
+                 {% if is_restricted_role %}readonly style="background:var(--gray1);cursor:not-allowed"{% endif %}>
+        </div>
+        <div class="form-group">
+          <label>Prénom</label>
+          <input type="text" name="prenom" class="form-control" value="{{ obj.prenom|default:'' }}"
+                 {% if is_restricted_role %}readonly style="background:var(--gray1);cursor:not-allowed"{% endif %}>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Email</label>
+          <input type="email" name="email" class="form-control" value="{{ obj.email|default:'' }}"
+                 {% if is_restricted_role %}readonly style="background:var(--gray1);cursor:not-allowed"{% endif %}>
+        </div>
+        {% if is_own_account %}
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Nouveau mot de passe <span style="color:var(--gray3);font-weight:400">(laisser vide pour ne pas changer)</span></label>
+          <div class="password-wrapper">
+            <input type="password" name="mot_de_passe" class="form-control password-input"
+                   id="pwd_edit" placeholder="••••••••">
+            <button type="button" class="toggle-password-btn"
+                    onclick="togglePasswordVisibility('pwd_edit', this)"
+                    aria-label="Afficher/masquer le mot de passe">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Confirmer mot de passe</label>
+          <div class="password-wrapper">
+            <input type="password" name="confirm_mot_de_passe" class="form-control password-input"
+                   id="pwd_confirm" placeholder="••••••••">
+            <button type="button" class="toggle-password-btn"
+                    onclick="togglePasswordVisibility('pwd_confirm', this)"
+                    aria-label="Afficher/masquer le mot de passe">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Enregistrer</button>
+        <a href="{% url 'user_list' %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

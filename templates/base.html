@@ -1,0 +1,301 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}ORACLE Stages{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-icon">O</div>
+      <div>
+        <div class="brand-name">ORACLE</div>
+        <div class="brand-sub">Gestion des Stages</div>
+      </div>
+    </div>
+    <nav>
+      <div class="sidebar-section">Navigation</div>
+      <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="nav-icon">⬛</i> Tableau de bord
+      </a>
+
+      {% if request.session.role == 'admin' %}
+      <a href="{% url 'etudiant_list' %}" class="{% if 'etudiant' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🎓</i> Étudiants
+      </a>
+      <a href="{% url 'stage_list' %}" class="{% if 'stage' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">📋</i> Stages
+      </a>
+      <a href="{% url 'soutenance_list' %}" class="{% if 'soutenance' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🏛</i> Soutenances
+      </a>
+      <a href="{% url 'jury_list' %}" class="{% if 'jury' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">⚖</i> Jury
+      </a>
+      <div class="sidebar-section">Référentiels</div>
+      <a href="{% url 'encadreur_list' %}" class="{% if 'encadreur' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">👤</i> Encadreurs
+      </a>
+      <a href="{% url 'entreprise_list' %}" class="{% if 'entreprise' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🏢</i> Entreprises
+      </a>
+      <div class="sidebar-section">Administration</div>
+      <a href="{% url 'user_list' %}" class="{% if 'user' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🔑</i> Comptes utilisateurs
+      </a>
+      <a href="{% url 'audit_list' %}" class="{% if 'audit' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">📜</i> Journal d'audit
+      </a>
+
+      {% elif request.session.role == 'encadreur' %}
+      <a href="{% url 'etudiant_list' %}" class="{% if 'etudiant' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🎓</i> Mes étudiants
+      </a>
+      <a href="{% url 'stage_list' %}" class="{% if 'stage' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">📋</i> Mes stages
+      </a>
+      <a href="{% url 'soutenance_list' %}" class="{% if 'soutenance' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🏛</i> Mes jurys
+      </a>
+      {% elif request.session.role == 'etudiant' %}
+      {% if request.session.id_etudiant %}
+      <a href="{% url 'etudiant_detail' request.session.id_etudiant %}" class="{% if 'etudiant' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">👤</i> Mon profil
+      </a>
+      <a href="{% url 'stage_list' %}" class="{% if 'stage' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">📋</i> Mon stage
+      </a>
+      <a href="{% url 'soutenance_list' %}" class="{% if 'soutenance' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="nav-icon">🏛</i> Ma soutenance
+      </a>
+      {% endif %}
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+      <a href="{% url 'logout' %}">🚪 Déconnexion</a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <h1>{% block page_title %}{% endblock %}</h1>
+      <div class="topbar-user">
+        <span class="role-badge {{ request.session.role }}">{{ request.session.role }}</span>
+        <div class="avatar">{{ request.session.login|slice:":1"|upper }}</div>
+        <span style="font-size:.85rem;font-weight:500">{{ request.session.login }}</span>
+        <a href="{% url 'user_change_password' request.session.user_id %}" 
+           style="margin-left: 1rem; color: var(--gray3); text-decoration: none; font-size: 1.1rem;"
+           title="Changer mot de passe">
+          <i class="fas fa-key"></i>
+        </a>
+      </div>
+    </header>
+    <div class="page-body">
+      {% if messages %}
+      <div class="alerts">
+        {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL DE CONFIRMATION PERSONNALISÉE -->
+<div id="confirmation-modal" class="modal" style="display:none">
+  <div class="modal-overlay" onclick="closeConfirmationModal()"></div>
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Confirmation</h3>
+    </div>
+    <div class="modal-body">
+      <p id="modal-message"></p>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeConfirmationModal()" class="btn btn-outline">Annuler</button>
+      <button onclick="confirmAction()" class="btn btn-danger">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Styles pour les champs de mot de passe avec icônes Font Awesome */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input {
+  padding-right: 2.8rem !important;
+  width: 100%;
+}
+
+.toggle-password-btn {
+  position: absolute;
+  right: 0.5rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0.5rem;
+  color: var(--gray3, #6c757d);
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+.toggle-password-btn:hover {
+  color: var(--primary-color, #007bff);
+}
+
+.toggle-password-btn:focus {
+  outline: none;
+  color: var(--primary-color, #007bff);
+}
+</style>
+
+<script>
+function togglePasswordVisibility(fieldId, button) {
+  const field = document.getElementById(fieldId);
+  const icon = button.querySelector('i');
+  
+  if (field.type === 'password') {
+    field.type = 'text';
+    icon.classList.remove('fa-eye');
+    icon.classList.add('fa-eye-slash');
+    button.setAttribute('aria-label', 'Masquer le mot de passe');
+  } else {
+    field.type = 'password';
+    icon.classList.remove('fa-eye-slash');
+    icon.classList.add('fa-eye');
+    button.setAttribute('aria-label', 'Afficher le mot de passe');
+  }
+}
+
+let pendingAction = null;
+let pendingForm = null;
+
+function showConfirmationModal(message, title = 'Confirmation', action = null) {
+  document.getElementById('modal-title').textContent = title || 'Confirmation';
+  document.getElementById('modal-message').textContent = message;
+  document.getElementById('confirmation-modal').style.display = 'flex';
+  pendingAction = action;
+  pendingForm = null;
+}
+
+function showFormConfirmationModal(message, title = 'Confirmation', form = null) {
+  document.getElementById('modal-title').textContent = title || 'Confirmation';
+  document.getElementById('modal-message').textContent = message;
+  document.getElementById('confirmation-modal').style.display = 'flex';
+  pendingForm = form;
+  pendingAction = null;
+}
+
+function closeConfirmationModal() {
+  document.getElementById('confirmation-modal').style.display = 'none';
+  pendingAction = null;
+  pendingForm = null;
+}
+
+function confirmAction() {
+  if (pendingForm) {
+    pendingForm.submit();
+  } else if (pendingAction && typeof pendingAction === 'function') {
+    pendingAction();
+  } else if (pendingAction && typeof pendingAction === 'string') {
+    window.location.href = pendingAction;
+  }
+  closeConfirmationModal();
+}
+
+// Fermer la modale en cliquant sur Esc
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeConfirmationModal();
+  }
+});
+</script>
+
+<style>
+/* Modal styles */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.modal-box {
+  position: relative;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  max-width: 450px;
+  width: 90%;
+}
+
+.modal-header {
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #212121;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  color: #424242;
+  line-height: 1.5;
+}
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+/* Style pour le lien des paramètres de compte */
+.topbar-user a:hover {
+  color: var(--primary-color, #007bff) !important;
+  transition: color 0.2s ease;
+}
+
+.topbar-user a:focus {
+  outline: 2px solid var(--primary-color, #007bff);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>
+</body>
+</html>

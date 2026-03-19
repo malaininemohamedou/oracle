@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} encadreur{% endblock %}
+{% block page_title %}{{ action }} un encadreur{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ action }} un encadreur</h2>
+  <a href="{% url 'encadreur_list' %}" class="btn btn-outline">← Retour</a>
+</div>
+<div class="card" style="max-width:600px">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" name="nom" class="form-control"
+                 value="{{ obj.nom|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Prénom *</label>
+          <input type="text" name="prenom" class="form-control"
+                 value="{{ obj.prenom|default:'' }}" required>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Email *</label>
+          <input type="email" name="email" class="form-control"
+                 value="{{ obj.email|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Type *</label>
+          <select name="type_encadreur" class="form-control" required>
+            <option value="academique"    {% if obj.type_encadreur == 'academique'    %}selected{% endif %}>Académique</option>
+            <option value="professionnel" {% if obj.type_encadreur == 'professionnel' %}selected{% endif %}>Professionnel</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Enregistrer</button>
+        <a href="{% url 'encadreur_list' %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
